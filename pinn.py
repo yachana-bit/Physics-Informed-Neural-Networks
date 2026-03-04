@@ -88,16 +88,21 @@ def exact_logistic_solution(x: torch.Tensor, R: float, u0: float) -> torch.Tenso
 
 def train_pinn(
     config: PINNConfig,
-) -> nn.Module:
+) -> Tuple[nn.Module, dict[str, list[float]]]:
     """Train the PINN with a standard PyTorch optimizer.
 
-    Returns the trained model.
+    Returns the trained model and a history dict containing
+    total, interior, and boundary losses.
     """
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     model = create_model(config).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=config.learning_rate)
+
+    total_history: list[float] = []
+    interior_history: list[float] = []
+    boundary_history: list[float] = []
 
     for i in range(config.num_iter):
         model.train()
@@ -112,6 +117,10 @@ def train_pinn(
         loss.backward()
         optimizer.step()
 
+        total_history.append(float(loss.item()))
+        interior_history.append(float(interior_loss.item()))
+        boundary_history.append(float(boundary_loss.item()))
+
         if (i + 1) % max(1, config.num_iter // 10) == 0 or i == 0:
             print(
                 f"Iter {i + 1:5d}/{config.num_iter} | "
@@ -120,5 +129,10 @@ def train_pinn(
                 f"boundary = {boundary_loss.item():.4e}"
             )
 
-    return model.to("cpu")
+    history = {
+        "total": total_history,
+        "interior": interior_history,
+        "boundary": boundary_history,
+    }
+    return model.to("cpu"), history
 

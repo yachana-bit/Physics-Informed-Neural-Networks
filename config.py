@@ -10,8 +10,8 @@ class PINNConfig:
 
     # network
     num_inputs: int = 1
-    num_layers: int = 2
-    num_neurons: int = 32
+    num_layers: int = 4
+    num_neurons: int = 64
     activation: Callable[[], nn.Module] = field(default_factory=lambda: nn.Tanh())
 
     # logistic ODE du/dx = R * u * (1 - u)
@@ -24,6 +24,6 @@ class PINNConfig:
     # training
     domain: Tuple[float, float] = (-5.0, 5.0)
     batch_size: int = 64
-    num_iter: int = 5_000
+    num_iter: int = 10_000
     learning_rate: float = 1e-3
 
